@@ -1,0 +1,14 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# 先复制 package 文件提升缓存
+COPY package.json package-lock.json* ./
+RUN npm install
+
+# 复制源代码
+COPY . .
+
+EXPOSE 5173
+
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

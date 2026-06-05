@@ -1,0 +1,1 @@
+"""TrendRadar Web 应用层（v2.0 重构）"""

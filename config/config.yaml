@@ -54,29 +54,43 @@ schedule:
 # ===============================================================
 platforms:
   enabled: true                         # 是否启用热榜平台抓取（true=启用, false=关闭）
+  # 聚焦：AI / 科技 / 安全（按用户优先级排序：开发者工具 + 安全运维 ≥ 研究）
   sources:
-    - id: "toutiao"
-      name: "今日头条"
-    - id: "baidu"
-      name: "百度热搜"
-    - id: "wallstreetcn-hot"
-      name: "华尔街见闻"
-    - id: "thepaper"
-      name: "澎湃新闻"
-    - id: "bilibili-hot-search"
-      name: "bilibili 热搜"
-    - id: "cls-hot"
-      name: "财联社热门"
-    - id: "ifeng"
-      name: "凤凰网"
-    - id: "tieba"
-      name: "贴吧"
-    - id: "weibo"
-      name: "微博"
-    - id: "douyin"
-      name: "抖音"
+    # —— 海外开发者社区与产品 ——
+    - id: "hackernews"
+      name: "Hacker News"
+    - id: "github-trending-today"
+      name: "GitHub Trending"
+    - id: "producthunt"
+      name: "Product Hunt"
+    - id: "solidot"
+      name: "Solidot"
+
+    # —— 中文开发者社区 ——
+    - id: "v2ex-share"
+      name: "V2EX 分享"
+    - id: "juejin"
+      name: "稀土掘金"
+    - id: "sspai"
+      name: "少数派"
+
+    # —— 中文科技媒体 ——
+    - id: "ithome"
+      name: "IT 之家"
+    - id: "36kr-quick"
+      name: "36 氪快讯"
+    - id: "36kr-renqi"
+      name: "36 氪人气榜"
+
+    # —— 网络安全 ——
+    - id: "freebuf"
+      name: "Freebuf 安全"
+
+    # —— 中文舆论场对照（保留少量做信号校准） ——
     - id: "zhihu"
       name: "知乎"
+    - id: "weibo"
+      name: "微博"
 
 
 
@@ -101,23 +115,73 @@ rss:
                                       # - 0：禁用过滤，推送所有文章
 
   # 单个 feed 可配置 max_age_days 覆盖全局设置：
-  # - 不配置：使用全局 freshness_filter.max_age_days（默认 3 天）
+  # - 不配置：使用全局 freshness_filter.max_age_days（默认 1 天）
   # - 正整数：覆盖全局设置，只推送此天数内的文章
   # - 0：禁用此频道的新鲜度过滤，推送所有文章
   feeds:
+    # ─── AI 工程/开发者工具与厂商博客（慢更新，覆盖 7 天）───
+    - id: "openai-blog"
+      name: "OpenAI Blog"
+      url: "https://openai.com/news/rss.xml"
+      max_age_days: 7
+
+    - id: "anthropic-news"
+      name: "Anthropic News"
+      url: "https://www.anthropic.com/news/rss.xml"
+      max_age_days: 7
+
+    - id: "google-deepmind"
+      name: "Google DeepMind Blog"
+      url: "https://deepmind.google/blog/rss.xml"
+      max_age_days: 7
+
+    # ─── 网络安全资讯（中速，覆盖 3 天） ───
+    - id: "thehackernews"
+      name: "The Hacker News"
+      url: "https://feeds.feedburner.com/TheHackersNews"
+      max_age_days: 3
+
+    - id: "krebs-on-security"
+      name: "Krebs on Security"
+      url: "https://krebsonsecurity.com/feed/"
+      max_age_days: 3
+
+    - id: "cisa-advisories"
+      name: "CISA Cybersecurity Advisories"
+      url: "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+      max_age_days: 7
+
+    # ─── 学术论文（每日更新，沿用全局 max_age_days=1） ───
+    - id: "arxiv-cs-ai"
+      name: "arXiv cs.AI"
+      url: "http://export.arxiv.org/rss/cs.AI"
+
+    - id: "arxiv-cs-cl"
+      name: "arXiv cs.CL"
+      url: "http://export.arxiv.org/rss/cs.CL"
+
+    - id: "arxiv-cs-lg"
+      name: "arXiv cs.LG"
+      url: "http://export.arxiv.org/rss/cs.LG"
+
+    - id: "arxiv-cs-cr"
+      name: "arXiv cs.CR (Security)"
+      url: "http://export.arxiv.org/rss/cs.CR"
+
+    - id: "huggingface-papers"
+      name: "Hugging Face Papers"
+      url: "https://huggingface.co/papers/feed"
+
+    # ─── 通用科技资讯（保留） ───
     - id: "hacker-news"
-      name: "Hacker News"
+      name: "Hacker News (RSS)"
       url: "https://hnrss.org/frontpage"
 
     - id: "ruanyifeng"
       name: "阮一峰的网络日志"
       url: "http://www.ruanyifeng.com/blog/atom.xml"
-      enabled: false                  # 禁用
-      # max_age_days: 3               # 示例：推送 3 天内的文章（更新较慢的博客）
-     
-    - id: "yahoo-finance"
-      name: "雅虎财经"
-      url: "https://finance.yahoo.com/news/rssindex"
+      max_age_days: 7
+      # enabled: false                  # 禁用，更新过慢
 
     # 自定义源示例
     # - id: "custom-feed"
@@ -195,6 +259,42 @@ ai_filter:
 
 
 # ===============================================================
+# 4.7 AI 跨数据源去重（解决不同数据源相同事件重复出现的问题）
+# ===============================================================
+ai_dedup:
+  enabled: true                           # 是否启用跨数据源去重（true=启用, false=关闭）
+                                           # 启用后，热榜和 RSS 中描述同一事件的不同标题会被合并
+
+  similarity_threshold: 0.75               # 标题相似度阈值（0.0~1.0）
+                                           # 超过此阈值的标题对会被视为可能重复
+                                           # 0.7=较宽松（可能误合并），0.85=较严格（可能漏合并）
+
+  ai_dedup_enabled: false                  # 是否启用 AI 语义验证（更精准但消耗 token）
+                                           # 启用后，对相似度聚类结果调用 AI 二次确认
+                                           # false=仅用算法去重（零 token 消耗）
+
+  ai_dedup_threshold: 0.85                 # AI 验证的相似度门槛（仅 ai_dedup_enabled=true 时生效）
+                                           # 只对相似度超过此值的对调用 AI，低于此值的直接视为不同
+
+  ai_dedup_batch_size: 50                  # AI 验证每批处理的对数
+
+
+# ===============================================================
+# 4.8 AI 语义重分类（增强关键词分类的准确性）
+# ===============================================================
+ai_reclassify:
+  enabled: true                           # 是否启用 AI 语义重分类（true=启用, false=关闭）
+                                           # 启用后，AI 会对关键词分类结果做语义校验
+                                           # 仅在 filter.method=keyword 时生效
+
+  confidence_threshold: 0.6                # 置信度阈值（0.0~1.0）
+                                           # 低于此阈值的分类会被移除或重新分配
+                                           # 0.5=宽松，0.7=严格
+
+  reclassify_batch_size: 100               # 每批发送给 AI 的新闻数
+
+
+# ===============================================================
 # 5. 推送内容控制
 #
 # 统一管理推送消息中显示哪些区域及其排列顺序
@@ -223,9 +323,9 @@ display:
   # 独立展示区：将指定平台/RSS 完整展示，不受关键词过滤
   # 推送展示由 regions.standalone 控制，AI 分析由 ai_analysis.include_standalone 控制
   standalone:
-    platforms: ["zhihu", "wallstreetcn-hot"]     # 热榜平台 ID 列表（如 ["zhihu", "weibo"]）
-    rss_feeds: []                                # RSS 源 ID 列表（如 ["hacker-news"]）
-    max_items: 20                                # 每个源最多展示条数（0=不限制）
+    platforms: ["hackernews", "github-trending-today"]   # 海外科技独立展示
+    rss_feeds: ["arxiv-cs-ai", "huggingface-papers"]     # AI 学术独立展示
+    max_items: 20                                        # 每个源最多展示条数（0=不限制）
 
 
 # ===============================================================
@@ -399,10 +499,10 @@ ai_analysis:
                                     # follow_report = 跟随 report.mode（默认）
                                     # daily / current / incremental = 强制使用指定模式
 
-  max_news_for_analysis: 150        # 参与分析的新闻数量上限（控制 token 成本的关键项）
+  max_news_for_analysis: 100        # 参与分析的新闻数量上限（控制 token 成本的关键项）
                                     # 热榜优先占用配额，RSS 用剩余配额，独立展示区不受此限制
 
-  include_rss: false                # 是否包含 RSS 内容进行分析（true=包含, false=不包含）
+  include_rss: true                 # 是否包含 RSS 内容进行分析（true=包含, false=不包含）
   include_standalone: true          # 是否纳入独立展示区数据（true=纳入, false=不纳入）
 
   include_rank_timeline: true       # 排名时间线详细程度
@@ -424,7 +524,7 @@ ai_translation:
 
   # 翻译范围（display.regions 关闭的区域即使开启也不会翻译）
   scope:
-    hotlist: false                  # 翻译热榜标题（true=翻译, false=不翻译）
+    hotlist: true                   # 翻译热榜标题（true=翻译, false=不翻译）—— 海外源 HN/PH/GitHub 标题为英文
     rss: true                       # 翻译 RSS 标题（true=翻译, false=不翻译）
     standalone: true                # 翻译独立展示区标题（true=翻译, false=不翻译）
 
@@ -448,7 +548,7 @@ advanced:
 
   # RSS 设置
   rss:
-    request_interval: 1000            # 请求间隔（毫秒）
+    request_interval: 1500            # 请求间隔（毫秒），13 RSS 源 × 1.5s ≈ 20 秒
     timeout: 15                       # 请求超时（秒）
     use_proxy: false                  # 是否使用代理（true=启用, false=不使用）
     proxy_url: ""                     # RSS 专属代理（留空则使用 crawler.default_proxy）

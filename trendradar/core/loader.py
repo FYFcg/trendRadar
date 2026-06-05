@@ -336,6 +336,32 @@ def _load_ai_filter_config(config_data: Dict) -> Dict:
     }
 
 
+def _load_ai_dedup_config(config_data: Dict) -> Dict:
+    """加载 AI 去重配置"""
+    dedup = config_data.get("ai_dedup", {})
+    enabled_env = _get_env_bool("AI_DEDUP_ENABLED")
+
+    return {
+        "ENABLED": enabled_env if enabled_env is not None else dedup.get("enabled", False),
+        "SIMILARITY_THRESHOLD": dedup.get("similarity_threshold", 0.75),
+        "AI_DEDUP_ENABLED": dedup.get("ai_dedup_enabled", False),
+        "AI_DEDUP_THRESHOLD": dedup.get("ai_dedup_threshold", 0.85),
+        "AI_DEDUP_BATCH_SIZE": dedup.get("ai_dedup_batch_size", 50),
+    }
+
+
+def _load_ai_reclassify_config(config_data: Dict) -> Dict:
+    """加载 AI 重分类配置"""
+    reclassify = config_data.get("ai_reclassify", {})
+    enabled_env = _get_env_bool("AI_RECLASSIFY_ENABLED")
+
+    return {
+        "ENABLED": enabled_env if enabled_env is not None else reclassify.get("enabled", False),
+        "CONFIDENCE_THRESHOLD": reclassify.get("confidence_threshold", 0.6),
+        "RECLASSIFY_BATCH_SIZE": reclassify.get("reclassify_batch_size", 100),
+    }
+
+
 def _load_filter_config(config_data: Dict) -> Dict:
     """加载筛选策略配置"""
     filter_cfg = config_data.get("filter", {})
@@ -592,6 +618,12 @@ def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
 
     # AI 智能筛选配置
     config["AI_FILTER"] = _load_ai_filter_config(config_data)
+
+    # AI 去重配置
+    config["AI_DEDUP"] = _load_ai_dedup_config(config_data)
+
+    # AI 重分类配置
+    config["AI_RECLASSIFY"] = _load_ai_reclassify_config(config_data)
 
     # 筛选策略配置
     config["FILTER"] = _load_filter_config(config_data)

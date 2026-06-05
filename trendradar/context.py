@@ -40,6 +40,8 @@ from trendradar.notification import (
 )
 from trendradar.ai import AITranslator
 from trendradar.ai.filter import AIFilter, AIFilterResult
+from trendradar.ai.dedup import AIDeduplicator, DedupResult
+from trendradar.ai.reclassifier import AIReclassifier, ReclassifyResult
 from trendradar.storage import get_storage_manager
 
 
@@ -153,6 +155,26 @@ class AppContext:
     def ai_filter_enabled(self) -> bool:
         """AI 筛选是否启用（基于 filter.method 判断）"""
         return self.filter_method == "ai"
+
+    @property
+    def dedup_config(self) -> Dict:
+        """获取去重配置"""
+        return self.config.get("AI_DEDUP", {})
+
+    @property
+    def dedup_enabled(self) -> bool:
+        """去重是否启用"""
+        return self.dedup_config.get("ENABLED", False)
+
+    @property
+    def reclassify_config(self) -> Dict:
+        """获取重分类配置"""
+        return self.config.get("AI_RECLASSIFY", {})
+
+    @property
+    def reclassify_enabled(self) -> bool:
+        """重分类是否启用"""
+        return self.reclassify_config.get("ENABLED", False)
 
     # === 时间操作 ===
 
@@ -1108,6 +1130,71 @@ class AppContext:
             rss_stats.sort(key=lambda x: (-x["count"], x.get("position", 9999), x["word"]))
 
         return hotlist_stats, rss_stats
+
+    # === AI 去重 ===
+
+    def run_dedup(
+        self,
+        hotlist_stats: List[Dict],
+        rss_stats: Optional[List[Dict]] = None,
+    ) -> Tuple[List[Dict], Optional[List[Dict]], DedupResult]:
+        """
+        对热榜和 RSS 统计结果进行跨数据源去重
+
+        Args:
+            hotlist_stats: 热榜统计结果
+            rss_stats: RSS 统计结果（可选）
+
+        Returns:
+            (deduped_hotlist, deduped_rss, dedup_result)
+        """
+        if not self.dedup_enabled:
+            result = DedupResult(success=True)
+            return hotlist_stats, rss_stats, result
+
+        ai_config = self.config.get("AI", {})
+        debug = self.config.get("DEBUG", False)
+
+        deduplicator = AIDeduplicator(
+            ai_config=ai_config,
+            dedup_config=self.dedup_config,
+            get_time_func=self.get_time,
+            debug=debug,
+        )
+
+        return deduplicator.deduplicate(hotlist_stats, rss_stats)
+
+    # === AI 重分类 ===
+
+    def run_reclassify(
+        self,
+        stats: List[Dict],
+        word_groups: Optional[List[Dict]] = None,
+    ) -> ReclassifyResult:
+        """
+        对关键词分类结果进行 AI 语义重分类
+
+        Args:
+            stats: 关键词分类后的统计结果
+            word_groups: 词组配置（提供分类语义信息）
+
+        Returns:
+            ReclassifyResult: 重分类结果
+        """
+        if not self.reclassify_enabled:
+            return ReclassifyResult(stats=stats, success=True)
+
+        ai_config = self.config.get("AI", {})
+        debug = self.config.get("DEBUG", False)
+
+        reclassifier = AIReclassifier(
+            ai_config=ai_config,
+            reclassify_config=self.reclassify_config,
+            get_time_func=self.get_time,
+            debug=debug,
+        )
+
+        return reclassifier.reclassify(stats, word_groups)
 
     # === 资源清理 ===
 

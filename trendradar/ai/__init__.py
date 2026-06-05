@@ -8,6 +8,8 @@ TrendRadar AI 模块
 from .analyzer import AIAnalyzer, AIAnalysisResult
 from .filter import AIFilter, AIFilterResult
 from .translator import AITranslator, TranslationResult, BatchTranslationResult
+from .dedup import AIDeduplicator, DedupResult
+from .reclassifier import AIReclassifier, ReclassifyResult
 from .formatter import (
     get_ai_analysis_renderer,
     render_ai_analysis_markdown,
@@ -24,6 +26,12 @@ __all__ = [
     # 智能筛选
     "AIFilter",
     "AIFilterResult",
+    # 去重
+    "AIDeduplicator",
+    "DedupResult",
+    # 重分类
+    "AIReclassifier",
+    "ReclassifyResult",
     # 翻译器
     "AITranslator",
     "TranslationResult",

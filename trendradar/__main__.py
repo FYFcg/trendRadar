@@ -842,6 +842,23 @@ class NewsAnalyzer:
 
         self._hotlist_total_count = total_titles
 
+        # === AI 语义重分类（仅关键词模式）===
+        if self.ctx.filter_method == "keyword" and self.ctx.reclassify_enabled:
+            reclassify_result = self.ctx.run_reclassify(stats, word_groups)
+            if reclassify_result.success and reclassify_result.stats:
+                stats = reclassify_result.stats
+                if reclassify_result.reclassified_count > 0:
+                    print(f"[重分类] {reclassify_result.reclassified_count} 条新闻被重新分类")
+
+        # === 跨数据源去重 ===
+        if self.ctx.dedup_enabled:
+            deduped_stats, deduped_rss, dedup_result = self.ctx.run_dedup(stats, rss_items)
+            if dedup_result.success and dedup_result.removed_count > 0:
+                stats = deduped_stats
+                if deduped_rss is not None:
+                    rss_items = deduped_rss
+                print(f"[去重] 移除 {dedup_result.removed_count} 条跨源重复条目")
+
         # 如果是 platform 模式，转换数据结构
         if self.ctx.display_mode == "platform" and stats:
             stats = convert_keyword_stats_to_platform_stats(

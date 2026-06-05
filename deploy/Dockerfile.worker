@@ -1,0 +1,26 @@
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /code
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential libpq-dev curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY app/requirements.txt /tmp/app-requirements.txt
+COPY requirements.txt /tmp/legacy-requirements.txt
+RUN pip install --upgrade pip \
+    && pip install -r /tmp/app-requirements.txt \
+    && pip install -r /tmp/legacy-requirements.txt
+
+COPY trendradar /code/trendradar
+COPY app /code/app
+COPY config /code/config
+COPY alembic.ini /code/alembic.ini
+
+# ARQ worker
+CMD ["arq", "app.tasks.worker.WorkerSettings"]
