@@ -181,7 +181,11 @@ rss:
       name: "阮一峰的网络日志"
       url: "http://www.ruanyifeng.com/blog/atom.xml"
       max_age_days: 7
-      # enabled: false                  # 禁用，更新过慢
+      enabled: false                  # 禁用，更新过慢
+
+    - id: "aihot"
+      name: "AI Hot"
+      url: "https://aihot.virxact.com/feed/all.xml"
 
     # 自定义源示例
     # - id: "custom-feed"
@@ -269,7 +273,7 @@ ai_dedup:
                                            # 超过此阈值的标题对会被视为可能重复
                                            # 0.7=较宽松（可能误合并），0.85=较严格（可能漏合并）
 
-  ai_dedup_enabled: false                  # 是否启用 AI 语义验证（更精准但消耗 token）
+  ai_dedup_enabled: true                   # 是否启用 AI 语义验证（更精准但消耗 token）
                                            # 启用后，对相似度聚类结果调用 AI 二次确认
                                            # false=仅用算法去重（零 token 消耗）
 
@@ -277,6 +281,23 @@ ai_dedup:
                                            # 只对相似度超过此值的对调用 AI，低于此值的直接视为不同
 
   ai_dedup_batch_size: 50                  # AI 验证每批处理的对数
+
+
+# ===============================================================
+# 4.75 自适应调度引擎
+#
+# 根据情报源活跃度动态调整爬取频率：
+# - 活跃源（频繁更新的热榜/论文）：每 15 分钟爬取
+# - 低频源（更新较慢的厂商博客）：每 1 小时爬取
+# - 自适应升降级：连续无新内容降级，连续有新内容升级
+# ===============================================================
+scheduler:
+  active_interval_minutes: 15           # 活跃源爬取间隔（分钟）
+  low_freq_interval_minutes: 60         # 低频源爬取间隔（分钟）
+  consecutive_empty_to_demote: 3        # 连续 N 次无新内容 → 降级
+  consecutive_nonempty_to_promote: 2    # 连续 N 次有新内容 → 升级
+  cross_source_dedup_enabled: true      # 是否在入库阶段做跨源去重
+  cross_source_similarity_threshold: 0.75  # 跨源去重相似度阈值
 
 
 # ===============================================================

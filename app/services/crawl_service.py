@@ -8,6 +8,7 @@
 - 全局共享：所有用户共用同一份爬取结果
 - 异步友好：底层 requests 是同步的，使用 asyncio.to_thread 包装避免阻塞
 - 幂等：同一 snapshot_id + title_hash 唯一约束，避免重复
+- 数据清洗：爬取后对标题做标准化处理（去 HTML、统一时间/作者/来源）
 """
 from __future__ import annotations
 
@@ -200,7 +201,13 @@ async def crawl_shared_news(
             mobile_url = (meta or {}).get("mobileUrl") or ""
             ranks = (meta or {}).get("ranks") or []
             rank = ranks[0] if ranks else 0
-            title_hash = _stable_title_hash(platform_id, title, url)
+
+            # 数据清洗：标准化标题
+            from app.services.normalizer_service import clean_title, normalize_url
+            cleaned_title = clean_title(title)
+            normalized_url, _ = normalize_url(url)
+
+            title_hash = _stable_title_hash(platform_id, cleaned_title, normalized_url)
             if title_hash in seen_hashes:
                 continue
             seen_hashes.add(title_hash)
@@ -209,14 +216,15 @@ async def crawl_shared_news(
                 SharedNewsTitle(
                     snapshot_id=snapshot.id,
                     platform_id=platform_id,
-                    title=title,
-                    url=url,
+                    title=cleaned_title,
+                    url=normalized_url,
                     rank=rank,
                     title_hash=title_hash,
                     fetched_at=fetched_at,
                     extra={
                         "ranks": ranks,
                         "mobileUrl": mobile_url,
+                        "original_title": title if title != cleaned_title else None,
                     },
                 )
             )

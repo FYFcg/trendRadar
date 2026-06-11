@@ -60,6 +60,18 @@ class Settings(BaseSettings):
     AI_BASE_URL: str = "https://api.deepseek.com/v1"
     AI_TIMEOUT_SECONDS: int = 60
 
+    # --- AI 去重 ---
+    AI_DEDUP_ENABLED: bool = True
+    AI_DEDUP_SIMILARITY_THRESHOLD: float = 0.75
+    AI_DEDUP_SEMANTIC_ENABLED: bool = True
+    AI_DEDUP_SEMANTIC_THRESHOLD: float = 0.85
+    AI_DEDUP_SEMANTIC_BATCH_SIZE: int = 50
+
+    # --- AI 翻译 ---
+    AI_TRANSLATION_ENABLED: bool = True
+    AI_TRANSLATION_LANGUAGE: str = "中文"
+    AI_TRANSLATION_PROMPT_FILE: str = "ai_translation_prompt.txt"
+
     # --- 路径 ---
     CONFIG_PATH: str = str(PROJECT_ROOT / "config" / "config.yaml")
     FREQUENCY_WORDS_PATH: str = str(PROJECT_ROOT / "config" / "frequency_words.txt")
@@ -71,9 +83,17 @@ class Settings(BaseSettings):
     SHARED_NEWS_CRAWL_CRON: str = "*/15 * * * *"   # 每 15 分钟
     SHARED_RSS_CRAWL_CRON: str = "*/30 * * * *"    # 每 30 分钟
 
+    # --- 自适应调度引擎 ---
+    SCHEDULER_ACTIVE_INTERVAL_MINUTES: int = 15
+    SCHEDULER_LOW_FREQ_INTERVAL_MINUTES: int = 60
+    SCHEDULER_CONSECUTIVE_EMPTY_TO_DEMOTE: int = 3
+    SCHEDULER_CONSECUTIVE_NONEMPTY_TO_PROMOTE: int = 2
+    SCHEDULER_CROSS_SOURCE_DEDUP_ENABLED: bool = True
+    SCHEDULER_CROSS_SOURCE_SIMILARITY_THRESHOLD: float = 0.75
+
     # --- 业务默认 ---
     DEFAULT_REPORT_MODE: Literal["daily", "current", "incremental"] = "daily"
-    DEFAULT_AI_TRANSLATION: bool = False
+    DEFAULT_AI_TRANSLATION: bool = True
     DEFAULT_TARGET_LANGUAGE: str = "zh-CN"
     DEFAULT_DELIVERY_CRON: str = "0 9 * * *"   # 每天 9:00
 

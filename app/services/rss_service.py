@@ -38,6 +38,7 @@ class RssCrawlSummary:
     failed_urls: List[str]
     new_items: int
     skipped_items: int
+    per_feed_new_items: Dict[str, int] = None  # feed_name → new_items count
 
 
 def _load_feed_specs_from_yaml() -> List[Dict[str, Any]]:
@@ -142,11 +143,25 @@ async def _upsert_feed(db: AsyncSession, *, name: str, url: str, enabled: bool) 
     return feed
 
 
-async def crawl_shared_rss(db: AsyncSession) -> RssCrawlSummary:
-    """共享 RSS 抓取入口。"""
+async def crawl_shared_rss(
+    db: AsyncSession,
+    *,
+    feed_names: Optional[List[str]] = None,
+) -> RssCrawlSummary:
+    """共享 RSS 抓取入口。
+
+    Args:
+        db: 异步会话
+        feed_names: 需要抓取的 feed 名称列表；为空则抓取所有启用的 feed
+    """
     started_at = datetime.now(timezone.utc)
     specs = _load_feed_specs_from_yaml()
     enabled_specs = [s for s in specs if s["enabled"]]
+
+    # 如果指定了 feed_names，只抓取这些 feed
+    if feed_names is not None:
+        name_set = set(feed_names)
+        enabled_specs = [s for s in enabled_specs if s["name"] in name_set]
 
     # feedparser 缺失保护：整体降级
     try:
@@ -168,6 +183,7 @@ async def crawl_shared_rss(db: AsyncSession) -> RssCrawlSummary:
     failed_urls: List[str] = []
     new_items = 0
     skipped_items = 0
+    per_feed_new_items: Dict[str, int] = {}
 
     for spec in enabled_specs:
         url = spec["url"]
@@ -188,22 +204,32 @@ async def crawl_shared_rss(db: AsyncSession) -> RssCrawlSummary:
             select(SharedRSSItem.guid).where(SharedRSSItem.feed_id == feed_row.id)
         )).scalars().all())
 
+        feed_new_items = 0  # 本 feed 新增条目数
         for ent in entries:
             guid = ent["guid"]
             if not guid or guid in existing_guids:
                 skipped_items += 1
                 continue
+
+            # 数据清洗：标准化标题、URL、摘要
+            from app.services.normalizer_service import clean_title, normalize_url, clean_summary
+            cleaned_title = clean_title(ent["title"])
+            normalized_link, _ = normalize_url(ent["link"] or "")
+            cleaned_summary = clean_summary(ent["summary"])
+
             db.add(SharedRSSItem(
                 feed_id=feed_row.id,
                 guid=guid,
-                title=ent["title"],
-                link=ent["link"] or "",
-                summary=ent["summary"],
+                title=cleaned_title,
+                link=normalized_link,
+                summary=cleaned_summary,
                 published_at=ent["published_at"],
             ))
             existing_guids.add(guid)
             new_items += 1
+            feed_new_items += 1
 
+        per_feed_new_items[spec["name"]] = feed_new_items
         feed_row.last_fetched_at = datetime.now(timezone.utc)
         feeds_succeeded += 1
         await db.flush()
@@ -220,4 +246,5 @@ async def crawl_shared_rss(db: AsyncSession) -> RssCrawlSummary:
         failed_urls=failed_urls,
         new_items=new_items,
         skipped_items=skipped_items,
+        per_feed_new_items=per_feed_new_items,
     )

@@ -7,7 +7,7 @@
 - 数据源：所有平台最近一次 SharedNewsSnapshot（每平台一条）
 - 关键词：所有用户共用 settings.FREQUENCY_WORDS_PATH
 - 输出：用于 report_service 的 stats 列表 + 元信息
-- AI 翻译/分析：M4 接入，本服务只关注关键词模式
+- AI 去重/翻译：由 dedup_service / translation_service 在 pipeline 中处理
 
 关键词文件加载通过临时设置 os.environ["FREQUENCY_WORDS_PATH"]，
 直接复用 trendradar/core/frequency.py 的逻辑（避免再写一遍）。

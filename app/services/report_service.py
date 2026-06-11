@@ -3,7 +3,7 @@
 - 输入：filter_service.FilterRunSummary
 - 输出：写入 user_reports 表，并返回 UserReport 实例
 - HTML：自包含、轻量（<10KB），样式内联、无外部 JS
-- AI 翻译/分析占位：M4 接入
+- AI 翻译/分析：由 translation_service 在 pipeline 中处理
 
 报告模式（来自 user_preferences.report_mode）：
 - daily: 当前命中数据（M3 默认实现）

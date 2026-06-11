@@ -28,7 +28,7 @@ from app.schemas.report import (
     TriggerResponse,
 )
 from app.services.delivery_service import deliver_report
-from app.services.filter_service import run_filter_for_user
+from app.services.filter_service import run_filter_for_user, run_rss_filter_for_user
 from app.services.report_service import build_user_report, get_effective_report_mode
 
 logger = logging.getLogger(__name__)
@@ -136,8 +136,26 @@ async def trigger_pipeline(
         summary = await run_filter_for_user(
             db, user_id=user.id, lookback_hours=payload.lookback_hours,
         )
+        rss_summary = await run_rss_filter_for_user(
+            db, user_id=user.id, lookback_hours=payload.lookback_hours,
+        )
+
+        # AI 跨数据源去重
+        import asyncio
+        from app.services.dedup_service import run_dedup
+        from app.services.translation_service import run_translation
+        summary, rss_summary, _ = await asyncio.to_thread(
+            run_dedup, summary, rss_summary,
+        )
+
+        # AI 翻译
+        summary, rss_summary = await asyncio.to_thread(
+            run_translation, summary, rss_summary,
+        )
+
         report = await build_user_report(
             db, user_id=user.id, summary=summary, mode=mode,
+            rss_summary=rss_summary,
         )
     except FileNotFoundError as exc:
         logger.exception("trigger 失败: %s", exc)
